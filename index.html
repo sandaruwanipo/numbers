@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File Number Extractor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#ffffff; --ink:#1d2433; --muted:#6a7285; --line:#e2dfd6;
+    --accent:#1f4fd8; --accent-ink:#ffffff; --soft:#e9eefc; --ok:#17794a; --warn:#b4540a;
+    --warn-soft:#fdf0e3; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#14171f; --card:#1c212c; --ink:#e8ebf2; --muted:#98a1b5; --line:#2c3342;
+      --accent:#6b93ff; --accent-ink:#0b1020; --soft:#232b45; --ok:#4cc38a;
+      --warn:#f0a35e; --warn-soft:#3a2a1a;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:30px 16px;text-align:center;
+        cursor:pointer;transition:.15s;color:var(--muted)}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--soft);color:var(--ink)}
+  .drop b{color:var(--ink)}
+  .drop input{display:none}
+  .or{text-align:center;color:var(--muted);margin:12px 0;font-size:13px}
+  textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:transparent;
+           color:var(--ink);font:13px/1.45 var(--mono);resize:vertical}
+  textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  button,select{font:inherit}
+  button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;
+         padding:7px 13px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);color:var(--ink)}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .grow{flex:1}
+  .meta{color:var(--muted);font-size:13px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+  .chip{display:inline-flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:999px;
+        padding:4px 11px 4px 8px;cursor:pointer;user-select:none;font-size:13px}
+  .chip.on{background:var(--soft);border-color:var(--accent)}
+  .chip.pending.on{background:var(--warn-soft);border-color:var(--warn)}
+  .chip input{accent-color:var(--accent);margin:0}
+  .chip .n{color:var(--muted);font-variant-numeric:tabular-nums}
+  .out{font:600 16px/1.6 var(--mono);word-break:break-word;background:var(--soft);border-radius:8px;
+       padding:14px;min-height:56px;user-select:all}
+  .label{font-weight:600;margin:0 0 8px}
+  .label small{font-weight:400;color:var(--muted);margin-left:6px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600}
+  td.num{font-family:var(--mono)}
+  .tag{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--soft)}
+  .tag.p{background:var(--warn-soft);color:var(--warn)}
+  .err{color:#c0392b;margin-top:8px}
+  .hidden{display:none}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);
+         padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s}
+  .toast.show{opacity:1}
+  details summary{cursor:pointer;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>File Number Extractor</h1>
+  <p class="sub">Upload a &ldquo;Mark examination report&rdquo; and get every similar-mark file number as one comma-separated row.</p>
+
+  <div class="card">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".doc,.docx,.html,.htm,.txt,.csv,.tsv">
+      <div><b>Click to upload</b> or drop the report here</div>
+      <div class="meta" style="margin-top:4px">.doc &middot; .docx &middot; .html &middot; .txt &middot; .csv</div>
+    </label>
+    <div class="or">&mdash; or paste the table below &mdash;</div>
+    <textarea id="paste" rows="4" placeholder="Paste the table (copied from Word / the report page) here&hellip;"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="go">Extract from pasted text</button>
+      <button id="clear">Clear</button>
+    </div>
+    <div class="err hidden" id="err"></div>
+  </div>
+
+  <div id="results" class="hidden">
+    <div class="card">
+      <div class="row">
+        <div class="grow">
+          <div class="label">Statuses <small id="srcInfo"></small></div>
+        </div>
+        <button id="selAll">All</button>
+        <button id="selPending">Pending only</button>
+        <button id="selNone">None</button>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <div class="grow label" style="margin:0">Selected file numbers <small id="count"></small></div>
+        <label class="meta">Separator
+          <select id="sep"><option value=",">, (comma)</option><option value=", " selected>, (comma + space)</option></select>
+        </label>
+        <label class="meta"><input type="checkbox" id="sortChk" checked> Sort</label>
+        <button class="primary" id="copy">Copy</button>
+      </div>
+      <div class="out" id="out"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <div class="grow label" style="margin:0">Quick lists</div>
+      </div>
+      <div class="label" style="font-size:13px">Pending marks <small id="pCount"></small>
+        <button style="margin-left:8px;padding:2px 9px" data-copy="outP">Copy</button></div>
+      <div class="out" id="outP" style="margin-bottom:14px"></div>
+      <div class="label" style="font-size:13px">All other marks <small id="oCount"></small>
+        <button style="margin-left:8px;padding:2px 9px" data-copy="outO">Copy</button></div>
+      <div class="out" id="outO"></div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Show parsed table</summary>
+        <div style="overflow-x:auto;margin-top:10px">
+          <table><thead><tr><th>File No.</th><th>Owner</th><th>Status</th></tr></thead><tbody id="tbody"></tbody></table>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var rows = [];            // {no, owner, status}
+  var selected = new Set(); // selected statuses
+  var $ = function(id){ return document.getElementById(id); };
+
+  function isPending(s){ return /pending/i.test(s); }
+  function clean(s){ return (s||'').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim(); }
+
+  /* ---------- Parsers ---------- */
+
+  // Legacy binary .doc (Word 97-2003): text is stored as UTF-16LE (or 8-bit); table cells end with 0x07
+  function parseBinaryDoc(buf){
+    var re = /[\x0c\x07\r]\s*(\d{4,})\x07([^\x07]*)\x07([^\x07]*)\x07([^\x07\r]*)/g;
+    var attempts = [
+      new TextDecoder('utf-16le').decode(buf),
+      new TextDecoder('utf-16le').decode(buf.subarray(1)),
+      new TextDecoder('windows-1252').decode(buf)
+    ];
+    for (var i=0;i<attempts.length;i++){
+      var out = [], m;
+      re.lastIndex = 0;
+      while ((m = re.exec(attempts[i])) !== null){
+        out.push({no:m[1], owner:clean(m[2]), status:clean(m[4])});
+      }
+      if (out.length) return out;
+    }
+    return [];
+  }
+
+  // Generic table rows (HTML or DOCX XML converted to cell arrays)
+  function rowsFromCells(list){
+    var out = [];
+    list.forEach(function(c){
+      var no = clean(c[0]);
+      if (/^\d{4,}$/.test(no)) out.push({no:no, owner:clean(c[1]), status:clean(c[3] !== undefined ? c[3] : c[c.length-1])});
+    });
+    return out;
+  }
+
+  function parseHtml(html){
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var list = [];
+    doc.querySelectorAll('tr').forEach(function(tr){
+      var cells = Array.prototype.map.call(tr.children, function(td){ return td.textContent; });
+      if (cells.length) list.push(cells);
+    });
+    return rowsFromCells(list);
+  }
+
+  async function parseDocx(buf){
+    var zip = await JSZip.loadAsync(buf);
+    var xml = await zip.file('word/document.xml').async('string');
+    var doc = new DOMParser().parseFromString(xml, 'application/xml');
+    var W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    var list = [];
+    Array.prototype.forEach.call(doc.getElementsByTagNameNS(W,'tr'), function(tr){
+      var cells = [];
+      Array.prototype.forEach.call(tr.getElementsByTagNameNS(W,'tc'), function(tc){
+        var t = Array.prototype.map.call(tc.getElementsByTagNameNS(W,'t'), function(n){ return n.textContent; }).join('');
+        cells.push(t);
+      });
+      if (cells.length) list.push(cells);
+    });
+    return rowsFromCells(list);
+  }
+
+  // Plain / pasted text: tab- or comma-separated, first column = file number
+  function parseText(txt){
+    if (/<tr[\s>]/i.test(txt)) { var h = parseHtml(txt); if (h.length) return h; }
+    var list = [];
+    txt.split(/\r?\n/).forEach(function(line){
+      var cells = line.indexOf('\t') > -1 ? line.split('\t') : line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+      if (cells.length >= 2 && /^\s*\d{4,}\s*$/.test(cells[0])) list.push(cells.map(function(c){ return c.replace(/^"|"$/g,''); }));
+    });
+    var out = rowsFromCells(list);
+    if (out.length) return out;
+    // Last resort: every standalone 5+ digit token at the start of a line
+    var seen = [];
+    txt.split(/\r?\n/).forEach(function(line){
+      var m = line.match(/^\s*(\d{5,})\b(.*)$/);
+      if (m) seen.push({no:m[1], owner:'', status:clean(m[2])});
+    });
+    return seen;
+  }
+
+  /* ---------- File handling ---------- */
+
+  async function handleFile(f){
+    showErr('');
+    try{
+      var name = f.name.toLowerCase(), found = [];
+      var buf = new Uint8Array(await f.arrayBuffer());
+      var isOle = buf[0] === 0xD0 && buf[1] === 0xCF;
+      var isZip = buf[0] === 0x50 && buf[1] === 0x4B;
+      if (isOle) found = parseBinaryDoc(buf);
+      else if (isZip) found = await parseDocx(buf);
+      else {
+        var text = new TextDecoder('utf-8').decode(buf);
+        found = /\.html?$/.test(name) ? parseHtml(text) : parseText(text);
+        if (!found.length) found = parseText(text);
+      }
+      load(found, f.name);
+    }catch(e){
+      console.error(e);
+      showErr('Could not read that file. Try saving it as .docx, or paste the table into the box instead.');
+    }
+  }
+
+  function load(found, source){
+    // de-duplicate by file number, keep first
+    var seen = {}, uniq = [];
+    found.forEach(function(r){ if(!seen[r.no]){ seen[r.no] = 1; uniq.push(r); } });
+    if (!uniq.length){ showErr('No file numbers found. Make sure the file contains the “Similar Marks” table.'); return; }
+    rows = uniq;
+    selected = new Set(rows.map(function(r){ return r.status; }));
+    $('srcInfo').textContent = source ? '· ' + source : '';
+    $('results').classList.remove('hidden');
+    render();
+    $('results').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  /* ---------- Rendering ---------- */
+
+  function statusCounts(){
+    var m = {}, order = [];
+    rows.forEach(function(r){ var s = r.status || '(no status)'; if(!(s in m)){ m[s]=0; order.push(s);} m[s]++; });
+    return {m:m, order:order};
+  }
+
+  function join(list){
+    var sep = $('sep').value;
+    var nums = list.map(function(r){ return r.no; });
+    if ($('sortChk').checked) nums.sort(function(a,b){ return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0); });
+    return nums.join(sep);
+  }
+
+  function render(){
+    var sc = statusCounts();
+    var chips = $('chips'); chips.innerHTML = '';
+    sc.order.forEach(function(s){
+      var key = s === '(no status)' ? '' : s;
+      var on = selected.has(key);
+      var lab = document.createElement('label');
+      lab.className = 'chip' + (on ? ' on' : '') + (isPending(s) ? ' pending' : '');
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = on;
+      cb.onchange = function(){ cb.checked ? selected.add(key) : selected.delete(key); render(); };
+      var t = document.createElement('span'); t.textContent = s;
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = sc.m[s];
+      lab.appendChild(cb); lab.appendChild(t); lab.appendChild(n);
+      chips.appendChild(lab);
+    });
+
+    var sel = rows.filter(function(r){ return selected.has(r.status); });
+    $('out').textContent = sel.length ? join(sel) : '—';
+    $('count').textContent = '(' + sel.length + ' of ' + rows.length + ')';
+
+    var pend = rows.filter(function(r){ return isPending(r.status); });
+    var other = rows.filter(function(r){ return !isPending(r.status); });
+    $('outP').textContent = pend.length ? join(pend) : '— none —';
+    $('outO').textContent = other.length ? join(other) : '— none —';
+    $('pCount').textContent = '(' + pend.length + ')';
+    $('oCount').textContent = '(' + other.length + ')';
+
+    var tb = $('tbody'); tb.innerHTML = '';
+    rows.forEach(function(r){
+      var tr = document.createElement('tr');
+      var a = document.createElement('td'); a.className = 'num'; a.textContent = r.no;
+      var b = document.createElement('td'); b.textContent = r.owner;
+      var c = document.createElement('td');
+      var tag = document.createElement('span'); tag.className = 'tag' + (isPending(r.status) ? ' p' : ''); tag.textContent = r.status;
+      c.appendChild(tag);
+      tr.appendChild(a); tr.appendChild(b); tr.appendChild(c); tb.appendChild(tr);
+    });
+  }
+
+  /* ---------- Utilities ---------- */
+
+  function showErr(m){ var e = $('err'); e.textContent = m; e.classList.toggle('hidden', !m); }
+  function toast(m){ var t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); }, 1400); }
+  function copyText(txt){
+    if (!txt || txt === '—' || /^— none/.test(txt)) { toast('Nothing to copy'); return; }
+    var done = function(){ toast('Copied'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback);
+    else fallback();
+    function fallback(){
+      var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
+      ta.select(); try{ document.execCommand('copy'); done(); }catch(e){ toast('Press Ctrl+C'); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  /* ---------- Events ---------- */
+
+  var drop = $('drop');
+  $('file').addEventListener('change', function(e){ if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ''; });
+  ['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function(e){ var f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+
+  $('go').onclick = function(){
+    showErr('');
+    var txt = $('paste').value;
+    if (!txt.trim()){ showErr('Paste the table first.'); return; }
+    load(parseText(txt), 'pasted text');
+  };
+  $('clear').onclick = function(){
+    $('paste').value = ''; rows = []; selected = new Set(); showErr('');
+    $('results').classList.add('hidden');
+  };
+  $('selAll').onclick = function(){ selected = new Set(rows.map(function(r){ return r.status; })); render(); };
+  $('selNone').onclick = function(){ selected = new Set(); render(); };
+  $('selPending').onclick = function(){
+    selected = new Set(rows.filter(function(r){ return isPending(r.status); }).map(function(r){ return r.status; })); render();
+  };
+  $('sep').onchange = render;
+  $('sortChk').onchange = render;
+  $('copy').onclick = function(){ copyText($('out').textContent); };
+  document.querySelectorAll('[data-copy]').forEach(function(b){
+    b.onclick = function(){ copyText($(b.getAttribute('data-copy')).textContent); };
+  });
+})();
+</script>
+</body>
+</html>
