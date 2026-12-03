@@ -7,128 +7,197 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root{
-    --bg:#f6f4ef; --card:#ffffff; --ink:#1d2433; --muted:#6a7285; --line:#e2dfd6;
-    --accent:#1f4fd8; --accent-ink:#ffffff; --soft:#e9eefc; --ok:#17794a; --warn:#b4540a;
-    --warn-soft:#fdf0e3; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --bg:#eef1f7; --bg2:#e4e9f5; --card:#ffffff; --ink:#14192b; --muted:#667089; --line:#e1e6f0;
+    --brand:#3b4bd8; --brand2:#7a5af8; --brand-ink:#ffffff; --soft:#eef0ff;
+    --amber:#c76a06; --amber-soft:#fff3e2; --amber-line:#f6c98d;
+    --teal:#0e8f78; --teal-soft:#e3f6f1;
+    --shadow:0 1px 2px rgba(20,25,43,.05),0 10px 30px rgba(40,50,110,.08);
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
   @media (prefers-color-scheme:dark){
     :root{
-      --bg:#14171f; --card:#1c212c; --ink:#e8ebf2; --muted:#98a1b5; --line:#2c3342;
-      --accent:#6b93ff; --accent-ink:#0b1020; --soft:#232b45; --ok:#4cc38a;
-      --warn:#f0a35e; --warn-soft:#3a2a1a;
+      --bg:#0f121c; --bg2:#141829; --card:#181d2c; --ink:#eaedf7; --muted:#95a0ba; --line:#283048;
+      --brand:#8190ff; --brand2:#a98bff; --brand-ink:#0c1020; --soft:#212850;
+      --amber:#f5a550; --amber-soft:#35261a; --amber-line:#6b4a24;
+      --teal:#4fd1b5; --teal-soft:#14302b;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
     }
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-       font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  .wrap{max-width:900px;margin:0 auto;padding:28px 18px 60px}
-  h1{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
-  .sub{color:var(--muted);margin:0 0 22px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
-  .drop{border:2px dashed var(--line);border-radius:12px;padding:30px 16px;text-align:center;
-        cursor:pointer;transition:.15s;color:var(--muted)}
-  .drop:hover,.drop.over{border-color:var(--accent);background:var(--soft);color:var(--ink)}
-  .drop b{color:var(--ink)}
+  html,body{margin:0}
+  body{background:radial-gradient(1200px 500px at 50% -120px,var(--bg2),var(--bg));background-color:var(--bg);
+       color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  .wrap{max-width:920px;margin:0 auto;padding:34px 18px 70px}
+
+  /* header */
+  .hero{display:flex;gap:14px;align-items:center;margin-bottom:22px}
+  .logo{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:none;color:#fff;
+        background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 8px 20px rgba(80,90,230,.35)}
+  h1{font-size:26px;margin:0;letter-spacing:-.02em;line-height:1.15}
+  .sub{margin:2px 0 0;color:var(--muted)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+        padding:20px;margin-bottom:18px}
+  .card h2{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:700}
+
+  /* drop zone */
+  .drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:36px 16px;text-align:center;
+        cursor:pointer;transition:.18s;background:linear-gradient(180deg,transparent,var(--soft))}
+  .drop:hover,.drop.over{border-color:var(--brand);transform:translateY(-1px)}
+  .drop .ico{width:54px;height:54px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;
+             background:var(--soft);color:var(--brand);transition:.18s}
+  .drop:hover .ico,.drop.over .ico{transform:translateY(-4px)}
+  .drop .big{font-weight:650;font-size:16px}
+  .drop .big u{color:var(--brand);text-decoration-thickness:2px;text-underline-offset:3px}
   .drop input{display:none}
-  .or{text-align:center;color:var(--muted);margin:12px 0;font-size:13px}
-  textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:transparent;
+  .types{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  .types span{font:600 11px var(--mono);padding:2px 8px;border-radius:6px;background:var(--card);
+              border:1px solid var(--line);color:var(--muted)}
+  .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;margin:16px 0;text-transform:uppercase;letter-spacing:.08em}
+  .or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+  textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;background:transparent;
            color:var(--ink);font:13px/1.45 var(--mono);resize:vertical}
-  textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
   button,select{font:inherit}
-  button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;
-         padding:7px 13px;cursor:pointer}
-  button:hover{border-color:var(--accent)}
-  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;
+         padding:8px 14px;cursor:pointer;transition:.15s;font-weight:550}
+  button:hover{border-color:var(--brand);color:var(--brand)}
+  button.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));border:0;color:var(--brand-ink);
+                 box-shadow:0 6px 16px rgba(90,90,235,.3)}
+  button.primary:hover{color:var(--brand-ink);filter:brightness(1.07)}
   select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);color:var(--ink)}
-  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .grow{flex:1}
-  .meta{color:var(--muted);font-size:13px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
-  .chip{display:inline-flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:999px;
-        padding:4px 11px 4px 8px;cursor:pointer;user-select:none;font-size:13px}
-  .chip.on{background:var(--soft);border-color:var(--accent)}
-  .chip.pending.on{background:var(--warn-soft);border-color:var(--warn)}
-  .chip input{accent-color:var(--accent);margin:0}
-  .chip .n{color:var(--muted);font-variant-numeric:tabular-nums}
-  .out{font:600 16px/1.6 var(--mono);word-break:break-word;background:var(--soft);border-radius:8px;
-       padding:14px;min-height:56px;user-select:all}
-  .label{font-weight:600;margin:0 0 8px}
-  .label small{font-weight:400;color:var(--muted);margin-left:6px}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
-  th{color:var(--muted);font-weight:600}
-  td.num{font-family:var(--mono)}
-  .tag{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--soft)}
-  .tag.p{background:var(--warn-soft);color:var(--warn)}
-  .err{color:#c0392b;margin-top:8px}
-  .hidden{display:none}
-  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);
-         padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s}
-  .toast.show{opacity:1}
-  details summary{cursor:pointer;color:var(--muted);font-size:13px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .grow{flex:1;min-width:0}
+  .err{margin-top:12px;padding:9px 12px;border-radius:10px;background:var(--amber-soft);color:var(--amber);font-size:14px}
+  .hidden{display:none!important}
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+  .stat b{display:block;font-size:30px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .stat span{color:var(--muted);font-size:13px}
+  .stat.p b{color:var(--amber)} .stat.s b{color:var(--teal)} .stat.t b{color:var(--brand)}
+
+  /* chips */
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;gap:8px;align-items:center;border:1.5px solid var(--line);border-radius:999px;
+        padding:5px 12px 5px 9px;cursor:pointer;user-select:none;font-size:13px;transition:.15s;background:var(--card)}
+  .chip:hover{border-color:var(--brand)}
+  .chip i{width:9px;height:9px;border-radius:50%;background:var(--line);transition:.15s;flex:none}
+  .chip.on{background:var(--teal-soft);border-color:var(--teal)}
+  .chip.on i{background:var(--teal)}
+  .chip.pending.on{background:var(--amber-soft);border-color:var(--amber)}
+  .chip.pending.on i{background:var(--amber)}
+  .chip input{display:none}
+  .chip .n{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .seg{display:inline-flex;gap:6px}
+  .seg button{padding:5px 12px;font-size:13px;border-radius:999px}
+
+  /* output */
+  .outbox{position:relative;border-radius:14px;padding:16px 16px 16px;background:var(--soft);border:1px solid var(--line)}
+  .out{display:flex;flex-wrap:wrap;gap:6px 0;font:600 16px/1.7 var(--mono);word-break:break-word}
+  .out .tok{padding:0 2px;border-radius:5px}
+  .out .tok:hover{background:var(--card)}
+  .out .sep{color:var(--muted);white-space:pre}
+  .out.empty{color:var(--muted);font-weight:400}
+  .tools label{color:var(--muted);font-size:13px;display:inline-flex;gap:6px;align-items:center}
+  .tools input[type=checkbox]{accent-color:var(--brand)}
+
+  /* table */
+  details summary{cursor:pointer;font-weight:650;list-style:none;display:flex;align-items:center;gap:8px}
+  details summary::before{content:"▸";transition:.15s;color:var(--muted)}
+  details[open] summary::before{transform:rotate(90deg)}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:650;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  td.num{font-family:var(--mono);font-weight:600}
+  .tag{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--teal-soft);color:var(--teal);white-space:nowrap}
+  .tag.p{background:var(--amber-soft);color:var(--amber)}
+
+  /* page-wide drag overlay */
+  .overlay{position:fixed;inset:0;z-index:50;display:none;place-items:center;
+           background:rgba(40,50,150,.55);backdrop-filter:blur(5px)}
+  .overlay.show{display:grid}
+  .overlay div{border:3px dashed #fff;border-radius:28px;padding:56px 70px;color:#fff;text-align:center;
+               font-size:24px;font-weight:700;letter-spacing:-.01em}
+  .overlay small{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:6px}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);
+         padding:9px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .fade{animation:fade .35s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (max-width:560px){.stats{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:24px}h1{font-size:22px}}
 </style>
 </head>
 <body>
+<div class="overlay" id="overlay"><div>Drop your report anywhere<small>.doc · .docx · .html · .txt · .csv</small></div></div>
+
 <div class="wrap">
-  <h1>File Number Extractor</h1>
-  <p class="sub">Upload a &ldquo;Mark examination report&rdquo; and get every similar-mark file number as one comma-separated row.</p>
+  <div class="hero">
+    <div class="logo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>
+    </div>
+    <div>
+      <h1>File Number Extractor</h1>
+      <p class="sub">Drop a mark examination report, get every similar-mark file number as one clean row.</p>
+    </div>
+  </div>
 
   <div class="card">
     <label class="drop" id="drop">
       <input type="file" id="file" accept=".doc,.docx,.html,.htm,.txt,.csv,.tsv">
-      <div><b>Click to upload</b> or drop the report here</div>
-      <div class="meta" style="margin-top:4px">.doc &middot; .docx &middot; .html &middot; .txt &middot; .csv</div>
+      <div class="ico">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      </div>
+      <div class="big">Drag &amp; drop your report here, or <u>browse</u></div>
+      <div class="types"><span>.DOC</span><span>.DOCX</span><span>.HTML</span><span>.TXT</span><span>.CSV</span></div>
     </label>
-    <div class="or">&mdash; or paste the table below &mdash;</div>
-    <textarea id="paste" rows="4" placeholder="Paste the table (copied from Word / the report page) here&hellip;"></textarea>
-    <div class="row" style="margin-top:10px">
+    <div class="or">or paste the table</div>
+    <textarea id="paste" rows="3" placeholder="Paste the table copied from Word or the report page…"></textarea>
+    <div class="row" style="margin-top:12px">
       <button class="primary" id="go">Extract from pasted text</button>
       <button id="clear">Clear</button>
     </div>
     <div class="err hidden" id="err"></div>
   </div>
 
-  <div id="results" class="hidden">
+  <div id="results" class="hidden fade">
+    <div class="stats">
+      <div class="stat t"><b id="sTotal">0</b><span>Total marks</span></div>
+      <div class="stat p"><b id="sPend">0</b><span>Pending</span></div>
+      <div class="stat s"><b id="sSel">0</b><span>Selected</span></div>
+    </div>
+
     <div class="card">
-      <div class="row">
-        <div class="grow">
-          <div class="label">Statuses <small id="srcInfo"></small></div>
+      <div class="row" style="margin-bottom:12px">
+        <h2 class="grow" style="margin:0">Filter by status <span id="srcInfo" style="text-transform:none;letter-spacing:0;font-weight:500"></span></h2>
+        <div class="seg">
+          <button id="selAll">All</button>
+          <button id="selPending">Pending only</button>
+          <button id="selNone">None</button>
         </div>
-        <button id="selAll">All</button>
-        <button id="selPending">Pending only</button>
-        <button id="selNone">None</button>
       </div>
       <div class="chips" id="chips"></div>
     </div>
 
     <div class="card">
-      <div class="row" style="margin-bottom:10px">
-        <div class="grow label" style="margin:0">Selected file numbers <small id="count"></small></div>
-        <label class="meta">Separator
-          <select id="sep"><option value=",">, (comma)</option><option value=", " selected>, (comma + space)</option></select>
+      <div class="row tools" style="margin-bottom:12px">
+        <h2 class="grow" style="margin:0">File numbers</h2>
+        <label>Separator
+          <select id="sep"><option value=",">,</option><option value=", " selected>, + space</option></select>
         </label>
-        <label class="meta"><input type="checkbox" id="sortChk" checked> Sort</label>
-        <button class="primary" id="copy">Copy</button>
+        <label><input type="checkbox" id="sortChk" checked> Sort</label>
+        <button class="primary" id="copy">Copy row</button>
       </div>
-      <div class="out" id="out"></div>
-    </div>
-
-    <div class="card">
-      <div class="row" style="margin-bottom:8px">
-        <div class="grow label" style="margin:0">Quick lists</div>
-      </div>
-      <div class="label" style="font-size:13px">Pending marks <small id="pCount"></small>
-        <button style="margin-left:8px;padding:2px 9px" data-copy="outP">Copy</button></div>
-      <div class="out" id="outP" style="margin-bottom:14px"></div>
-      <div class="label" style="font-size:13px">All other marks <small id="oCount"></small>
-        <button style="margin-left:8px;padding:2px 9px" data-copy="outO">Copy</button></div>
-      <div class="out" id="outO"></div>
+      <div class="outbox"><div class="out" id="out"></div></div>
     </div>
 
     <div class="card">
       <details>
-        <summary>Show parsed table</summary>
-        <div style="overflow-x:auto;margin-top:10px">
+        <summary>Parsed table</summary>
+        <div style="overflow-x:auto">
           <table><thead><tr><th>File No.</th><th>Owner</th><th>Status</th></tr></thead><tbody id="tbody"></tbody></table>
         </div>
       </details>
@@ -139,16 +208,14 @@
 
 <script>
 (function(){
-  var rows = [];            // {no, owner, status}
-  var selected = new Set(); // selected statuses
+  var rows = [];
+  var selected = new Set();
   var $ = function(id){ return document.getElementById(id); };
 
   function isPending(s){ return /pending/i.test(s); }
   function clean(s){ return (s||'').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim(); }
 
   /* ---------- Parsers ---------- */
-
-  // Legacy binary .doc (Word 97-2003): text is stored as UTF-16LE (or 8-bit); table cells end with 0x07
   function parseBinaryDoc(buf){
     var re = /[\x0c\x07\r]\s*(\d{4,})\x07([^\x07]*)\x07([^\x07]*)\x07([^\x07\r]*)/g;
     var attempts = [
@@ -167,7 +234,6 @@
     return [];
   }
 
-  // Generic table rows (HTML or DOCX XML converted to cell arrays)
   function rowsFromCells(list){
     var out = [];
     list.forEach(function(c){
@@ -196,15 +262,13 @@
     Array.prototype.forEach.call(doc.getElementsByTagNameNS(W,'tr'), function(tr){
       var cells = [];
       Array.prototype.forEach.call(tr.getElementsByTagNameNS(W,'tc'), function(tc){
-        var t = Array.prototype.map.call(tc.getElementsByTagNameNS(W,'t'), function(n){ return n.textContent; }).join('');
-        cells.push(t);
+        cells.push(Array.prototype.map.call(tc.getElementsByTagNameNS(W,'t'), function(n){ return n.textContent; }).join(''));
       });
       if (cells.length) list.push(cells);
     });
     return rowsFromCells(list);
   }
 
-  // Plain / pasted text: tab- or comma-separated, first column = file number
   function parseText(txt){
     if (/<tr[\s>]/i.test(txt)) { var h = parseHtml(txt); if (h.length) return h; }
     var list = [];
@@ -214,7 +278,6 @@
     });
     var out = rowsFromCells(list);
     if (out.length) return out;
-    // Last resort: every standalone 5+ digit token at the start of a line
     var seen = [];
     txt.split(/\r?\n/).forEach(function(line){
       var m = line.match(/^\s*(\d{5,})\b(.*)$/);
@@ -224,16 +287,13 @@
   }
 
   /* ---------- File handling ---------- */
-
   async function handleFile(f){
     showErr('');
     try{
       var name = f.name.toLowerCase(), found = [];
       var buf = new Uint8Array(await f.arrayBuffer());
-      var isOle = buf[0] === 0xD0 && buf[1] === 0xCF;
-      var isZip = buf[0] === 0x50 && buf[1] === 0x4B;
-      if (isOle) found = parseBinaryDoc(buf);
-      else if (isZip) found = await parseDocx(buf);
+      if (buf[0] === 0xD0 && buf[1] === 0xCF) found = parseBinaryDoc(buf);
+      else if (buf[0] === 0x50 && buf[1] === 0x4B) found = await parseDocx(buf);
       else {
         var text = new TextDecoder('utf-8').decode(buf);
         found = /\.html?$/.test(name) ? parseHtml(text) : parseText(text);
@@ -247,59 +307,57 @@
   }
 
   function load(found, source){
-    // de-duplicate by file number, keep first
     var seen = {}, uniq = [];
     found.forEach(function(r){ if(!seen[r.no]){ seen[r.no] = 1; uniq.push(r); } });
     if (!uniq.length){ showErr('No file numbers found. Make sure the file contains the “Similar Marks” table.'); return; }
     rows = uniq;
     selected = new Set(rows.map(function(r){ return r.status; }));
     $('srcInfo').textContent = source ? '· ' + source : '';
-    $('results').classList.remove('hidden');
+    var res = $('results');
+    res.classList.remove('hidden');
+    res.classList.remove('fade'); void res.offsetWidth; res.classList.add('fade');
     render();
-    $('results').scrollIntoView({behavior:'smooth', block:'start'});
+    res.scrollIntoView({behavior:'smooth', block:'start'});
   }
 
   /* ---------- Rendering ---------- */
-
-  function statusCounts(){
-    var m = {}, order = [];
-    rows.forEach(function(r){ var s = r.status || '(no status)'; if(!(s in m)){ m[s]=0; order.push(s);} m[s]++; });
-    return {m:m, order:order};
-  }
-
   function join(list){
-    var sep = $('sep').value;
     var nums = list.map(function(r){ return r.no; });
     if ($('sortChk').checked) nums.sort(function(a,b){ return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0); });
-    return nums.join(sep);
+    return nums;
   }
 
   function render(){
-    var sc = statusCounts();
+    var m = {}, order = [];
+    rows.forEach(function(r){ var s = r.status; if(!(s in m)){ m[s]=0; order.push(s);} m[s]++; });
+
     var chips = $('chips'); chips.innerHTML = '';
-    sc.order.forEach(function(s){
-      var key = s === '(no status)' ? '' : s;
-      var on = selected.has(key);
+    order.forEach(function(s){
+      var on = selected.has(s);
       var lab = document.createElement('label');
       lab.className = 'chip' + (on ? ' on' : '') + (isPending(s) ? ' pending' : '');
       var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = on;
-      cb.onchange = function(){ cb.checked ? selected.add(key) : selected.delete(key); render(); };
-      var t = document.createElement('span'); t.textContent = s;
-      var n = document.createElement('span'); n.className = 'n'; n.textContent = sc.m[s];
-      lab.appendChild(cb); lab.appendChild(t); lab.appendChild(n);
+      cb.onchange = function(){ cb.checked ? selected.add(s) : selected.delete(s); render(); };
+      var dot = document.createElement('i');
+      var t = document.createElement('span'); t.textContent = s || '(no status)';
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = m[s];
+      lab.appendChild(cb); lab.appendChild(dot); lab.appendChild(t); lab.appendChild(n);
       chips.appendChild(lab);
     });
 
     var sel = rows.filter(function(r){ return selected.has(r.status); });
-    $('out').textContent = sel.length ? join(sel) : '—';
-    $('count').textContent = '(' + sel.length + ' of ' + rows.length + ')';
+    var nums = join(sel), sep = $('sep').value;
+    var out = $('out'); out.innerHTML = '';
+    out.classList.toggle('empty', !nums.length);
+    if (!nums.length) out.textContent = 'No statuses selected.';
+    nums.forEach(function(n, i){
+      var tok = document.createElement('span'); tok.className = 'tok'; tok.textContent = n; out.appendChild(tok);
+      if (i < nums.length - 1){ var s = document.createElement('span'); s.className = 'sep'; s.textContent = sep; out.appendChild(s); }
+    });
 
-    var pend = rows.filter(function(r){ return isPending(r.status); });
-    var other = rows.filter(function(r){ return !isPending(r.status); });
-    $('outP').textContent = pend.length ? join(pend) : '— none —';
-    $('outO').textContent = other.length ? join(other) : '— none —';
-    $('pCount').textContent = '(' + pend.length + ')';
-    $('oCount').textContent = '(' + other.length + ')';
+    $('sTotal').textContent = rows.length;
+    $('sPend').textContent = rows.filter(function(r){ return isPending(r.status); }).length;
+    $('sSel').textContent = sel.length;
 
     var tb = $('tbody'); tb.innerHTML = '';
     rows.forEach(function(r){
@@ -314,28 +372,38 @@
   }
 
   /* ---------- Utilities ---------- */
-
   function showErr(m){ var e = $('err'); e.textContent = m; e.classList.toggle('hidden', !m); }
   function toast(m){ var t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); }, 1400); }
+  function currentText(){
+    var sel = rows.filter(function(r){ return selected.has(r.status); });
+    return join(sel).join($('sep').value);
+  }
   function copyText(txt){
-    if (!txt || txt === '—' || /^— none/.test(txt)) { toast('Nothing to copy'); return; }
-    var done = function(){ toast('Copied'); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback);
-    else fallback();
+    if (!txt){ toast('Nothing to copy'); return; }
+    var done = function(){ toast('Copied ✓'); };
     function fallback(){
       var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
       ta.select(); try{ document.execCommand('copy'); done(); }catch(e){ toast('Press Ctrl+C'); }
       document.body.removeChild(ta);
     }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback);
+    else fallback();
   }
 
   /* ---------- Events ---------- */
-
-  var drop = $('drop');
+  var drop = $('drop'), overlay = $('overlay'), depth = 0;
   $('file').addEventListener('change', function(e){ if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ''; });
-  ['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
-  ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
-  drop.addEventListener('drop', function(e){ var f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+
+  // whole-page drag & drop
+  function hasFiles(e){ return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') > -1; }
+  window.addEventListener('dragenter', function(e){ if (!hasFiles(e)) return; e.preventDefault(); depth++; overlay.classList.add('show'); });
+  window.addEventListener('dragover',  function(e){ if (!hasFiles(e)) return; e.preventDefault(); drop.classList.add('over'); });
+  window.addEventListener('dragleave', function(e){ if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth){ overlay.classList.remove('show'); drop.classList.remove('over'); } });
+  window.addEventListener('drop', function(e){
+    if (!hasFiles(e)) return;
+    e.preventDefault(); depth = 0; overlay.classList.remove('show'); drop.classList.remove('over');
+    var f = e.dataTransfer.files[0]; if (f) handleFile(f);
+  });
 
   $('go').onclick = function(){
     showErr('');
@@ -354,10 +422,7 @@
   };
   $('sep').onchange = render;
   $('sortChk').onchange = render;
-  $('copy').onclick = function(){ copyText($('out').textContent); };
-  document.querySelectorAll('[data-copy]').forEach(function(b){
-    b.onclick = function(){ copyText($(b.getAttribute('data-copy')).textContent); };
-  });
+  $('copy').onclick = function(){ copyText(currentText()); };
 })();
 </script>
 </body>
