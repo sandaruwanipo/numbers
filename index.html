@@ -109,6 +109,8 @@
   th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
   th{color:var(--muted);font-weight:650;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
   td.num{font-family:var(--mono);font-weight:600}
+  tr.off td{opacity:.42}
+  td input[type=checkbox],th input[type=checkbox]{width:17px;height:17px;accent-color:var(--brand);cursor:pointer}
   .tag{font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap;background:var(--soft);color:var(--muted)}
   .tag.r{background:var(--teal-soft);color:var(--teal)}
   .tag.p{background:var(--amber-soft);color:var(--amber)}
@@ -182,7 +184,7 @@
         <span class="grow"></span>
         <button class="copy" id="copyReg">Copy registered</button>
       </div>
-      <p class="desc">Registered and pending renewal marks.</p>
+      <p class="desc">Registered and Pending Renewal marks.</p>
       <div class="outbox"><div class="out" id="outReg"></div></div>
     </div>
 
@@ -192,15 +194,16 @@
         <span class="grow"></span>
         <button class="copy" id="copyPend">Copy pending</button>
       </div>
-      <p class="desc">Marks with a pending status (not including pending renewal).</p>
+      <p class="desc">All other marks, everything except Registered and Pending Renewal.</p>
       <div class="outbox"><div class="out" id="outPend"></div></div>
     </div>
 
     <div class="card">
-      <details>
-        <summary>Parsed table <span class="src" id="otherInfo" style="font-weight:400"></span></summary>
+      <details open>
+        <summary>Parsed table <span class="src" id="selInfo" style="font-weight:400"></span></summary>
+        <p class="src" style="margin:8px 0 0">Tick or untick a mark to include or exclude it from its log.</p>
         <div style="overflow-x:auto">
-          <table><thead><tr><th>File No.</th><th>Owner</th><th>Status</th><th>Log</th></tr></thead><tbody id="tbody"></tbody></table>
+          <table><thead><tr><th style="width:34px"><input type="checkbox" id="selAllBox" aria-label="Select all" checked></th><th>File No.</th><th>Owner</th><th>Status</th><th>Log</th></tr></thead><tbody id="tbody"></tbody></table>
         </div>
       </details>
     </div>
@@ -214,14 +217,13 @@
   var $ = function(id){ return document.getElementById(id); };
 
   /* ---------- Classification ----------
-     Registered log : "Registered" + anything with "renewal" (e.g. Pending Renewal)
-     Pending log    : status contains "pending" (but not renewal)
-     Everything else (Registration Fees Paid, Refused, ...) is in neither log. */
+     Registered log : "Registered" + "Pending Renewal" (anything with "renewal")
+     Pending log    : every other status
+     Each row can be ticked / unticked in the parsed table to include or exclude it. */
   function group(s){
     if (/renewal/i.test(s)) return 'reg';
     if (/\bregistered\b/i.test(s)) return 'reg';
-    if (/pending/i.test(s)) return 'pend';
-    return 'other';
+    return 'pend';
   }
   function clean(s){ return (s||'').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim(); }
 
@@ -318,7 +320,7 @@
 
   function load(found, source){
     var seen = {}, uniq = [];
-    found.forEach(function(r){ if(!seen[r.no]){ seen[r.no] = 1; r.g = group(r.status); uniq.push(r); } });
+    found.forEach(function(r){ if(!seen[r.no]){ seen[r.no] = 1; r.g = group(r.status); r.on = true; uniq.push(r); } });
     if (!uniq.length){ showErr('No file numbers found. Make sure the file contains the “Similar Marks” table.'); return; }
     rows = uniq;
     $('srcInfo').textContent = source || '';
@@ -331,7 +333,7 @@
 
   /* ---------- Rendering ---------- */
   function numbers(g){
-    var nums = rows.filter(function(r){ return r.g === g; }).map(function(r){ return r.no; });
+    var nums = rows.filter(function(r){ return r.g === g && r.on; }).map(function(r){ return r.no; });
     if ($('sortChk').checked) nums.sort(function(a,b){ return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0); });
     return nums;
   }
@@ -347,32 +349,47 @@
     });
   }
 
-  function render(){
+  function renderLogs(){
     var reg = numbers('reg'), pend = numbers('pend');
-    var other = rows.filter(function(r){ return r.g === 'other'; }).length;
-
-    fill($('outReg'), reg, 'No registered marks in this report.');
-    fill($('outPend'), pend, 'No pending marks in this report.');
-    $('regCount').textContent = reg.length;
-    $('pendCount').textContent = pend.length;
+    var totReg = rows.filter(function(r){ return r.g === 'reg'; }).length;
+    var totPend = rows.length - totReg;
+    fill($('outReg'), reg, 'No registered marks selected.');
+    fill($('outPend'), pend, 'No pending marks selected.');
+    $('regCount').textContent = reg.length + ' / ' + totReg;
+    $('pendCount').textContent = pend.length + ' / ' + totPend;
     $('sReg').textContent = reg.length;
     $('sPend').textContent = pend.length;
     $('sTotal').textContent = rows.length;
-    $('otherInfo').textContent = other ? '· ' + other + ' other (not in either log)' : '';
+    var on = rows.filter(function(r){ return r.on; }).length;
+    $('selInfo').textContent = '· ' + on + ' of ' + rows.length + ' selected';
+    var all = $('selAllBox');
+    all.checked = on === rows.length;
+    all.indeterminate = on > 0 && on < rows.length;
+  }
 
-    var labels = {reg:'Registered', pend:'Pending', other:'—'};
+  function renderTable(){
+    var labels = {reg:'Registered', pend:'Pending'};
     var tb = $('tbody'); tb.innerHTML = '';
     rows.forEach(function(r){
       var tr = document.createElement('tr');
+      var k = document.createElement('td');
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = r.on;
+      cb.setAttribute('aria-label', 'Include ' + r.no);
+      cb.onchange = function(){ r.on = cb.checked; tr.classList.toggle('off', !r.on); renderLogs(); };
+      k.appendChild(cb);
       var a = document.createElement('td'); a.className = 'num'; a.textContent = r.no;
       var b = document.createElement('td'); b.textContent = r.owner;
       var c = document.createElement('td'); c.textContent = r.status;
       var d = document.createElement('td');
-      var tag = document.createElement('span'); tag.className = 'tag ' + (r.g === 'reg' ? 'r' : r.g === 'pend' ? 'p' : '');
+      var tag = document.createElement('span'); tag.className = 'tag ' + (r.g === 'reg' ? 'r' : 'p');
       tag.textContent = labels[r.g]; d.appendChild(tag);
-      tr.appendChild(a); tr.appendChild(b); tr.appendChild(c); tr.appendChild(d); tb.appendChild(tr);
+      tr.className = r.on ? '' : 'off';
+      [k,a,b,c,d].forEach(function(x){ tr.appendChild(x); });
+      tb.appendChild(tr);
     });
   }
+
+  function render(){ renderTable(); renderLogs(); }
 
   /* ---------- Utilities ---------- */
   function showErr(m){ var e = $('err'); e.textContent = m; e.classList.toggle('hidden', !m); }
@@ -413,8 +430,13 @@
     $('paste').value = ''; rows = []; showErr('');
     $('results').classList.add('hidden');
   };
-  $('sep').onchange = render;
-  $('sortChk').onchange = render;
+  $('sep').onchange = renderLogs;
+  $('sortChk').onchange = renderLogs;
+  $('selAllBox').onchange = function(){
+    var v = $('selAllBox').checked;
+    rows.forEach(function(r){ r.on = v; });
+    renderTable(); renderLogs();
+  };
   $('copyReg').onclick  = function(){ copyText(numbers('reg').join($('sep').value),  'Registered'); };
   $('copyPend').onclick = function(){ copyText(numbers('pend').join($('sep').value), 'Pending'); };
 })();
